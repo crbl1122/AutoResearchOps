@@ -1,0 +1,16 @@
+google-adk>=2.0
+google-genai
+pandas
+pyarrow
+python-dotenv
+requests
+scikit-learn
+gradio
+gcsfs
+sqlalchemy
+aiosqlite
+asyncpg
+mcp
+pytest
+pytest-asyncio
+google-cloud-storage

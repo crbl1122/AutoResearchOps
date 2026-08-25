@@ -1,0 +1,12 @@
+.venv/
+.env
+.env.example
+df_store/
+output/
+sessions.db
+__pycache__/
+**/__pycache__/
+.pytest_cache/
+.adk/
+sbin/
+*.pyc

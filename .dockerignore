@@ -1,0 +1,22 @@
+.venv
+__pycache__
+**/__pycache__
+**/*.pyc
+.env*
+df_store
+output
+sessions.db
+tests
+.git
+.gitignore
+.pytest_cache
+
+# secrets — never let these into a build context, even if they show up later
+client_secret_*.json
+*.tfvars
+*.tfstate*
+.secrets.baseline
+
+# docs, not needed in the image
+*.md
+docs/
