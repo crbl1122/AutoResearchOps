@@ -250,6 +250,16 @@ Dockerfile / .dockerignore  # only needed for a manual (non-`adk deploy`) build
 .env.example
 ```
 
+## Test dataset
+
+The bundled sample (`autoresearchops/datasets/MultiJetRun2010B.csv`) is a
+public particle physics dataset, not synthetic data. Used deliberately: if
+the agent can produce meaningful, physically sensible features on data this
+technical without any domain-specific prompting, that's a stronger signal
+of quality than a toy dataset would give.
+
+Source: [MultiJet Primary Dataset](https://www.kaggle.com/datasets/fedesoriano/multijet-primary-dataset) (Kaggle).
+
 ## Spin-up instructions
 
 ### Prerequisites
@@ -517,6 +527,9 @@ flow, the safety/leakage checks, and the retry/blacklist logic are already
 decoupled from *how* a run gets triggered or *where* the CSV lives. That
 decoupling was the actual design goal; the chat UI is just the version of
 "trigger a run" that happens to be visible in a browser.
+
+## License
+`<your license>`
 
 ## Development History
 
