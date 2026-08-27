@@ -115,7 +115,9 @@ reasoning for something as consequential as target leakage.
 
 ## Test coverage
 
-70 pytest unit tests, no API calls, no cost, `tests/`.
+70 pytest unit tests, no API calls, no cost, `tests/`. They're not
+smoke tests — most exist specifically to *break* a claim made elsewhere in
+this README before trusting it:
 
 - **`test_ast_validator.py`** — every blocked pattern (`open`, `exec`,
   dunder access, negative shift including `shift(-1*3)`) and every allowed
@@ -137,6 +139,15 @@ reasoning for something as consequential as target leakage.
   retry loop (mocked LLM calls, real control flow), and a regression test
   for the exact state-key bug described below (#1) so it can't silently
   come back.
+
+One of the five bugs listed below (#5, the case-sensitivity fixer) was
+caught specifically *while writing* these tests — a function that "ran
+without error" but silently did nothing. The other four were found through
+live testing (chat UI, deployment, a hung process debugged with
+`faulthandler`) rather than the automated suite, which is itself a useful
+data point: unit tests catch logic bugs a human reading the code would
+miss, but they don't substitute for actually running the thing against
+real infrastructure.
 
 ## Architecture
 
@@ -354,13 +365,37 @@ adk deploy cloud_run \
 > itself still physically runs in `us-central1`.
 
 The service deploys **without** public access
-(`allow-unauthenticated=false` by default). Test it with:
+(`allow-unauthenticated=false` by default) — useful while developing, since
+only you can invoke it. Test it with:
 ```bash
 gcloud run services proxy autoresearchops --region=us-central1 --port=8080
 ```
-then open `http://localhost:8080`. To make it public for others:
+then open `http://localhost:8080`.
+
+### Granting judge access
+
+The contest rules require the hosted Project be available "free of charge
+and without any restriction" for testing by judges until the Judging
+Period ends. Make the service public:
 ```bash
 gcloud run services add-iam-policy-binding autoresearchops \
+  --region=us-central1 --member="allUsers" --role="roles/run.invoker"
+```
+The URL then opens directly in any browser — no login, no need to collect
+judges' email addresses in advance. It shows ADK's own generic chat UI
+(not a custom front-end); interact with it using the same `key: value`
+message format documented in step 4 above.
+
+Public access doesn't cost anything by itself — Cloud Run bills per
+request, not for being reachable — but cap the blast radius against
+unexpected traffic:
+```bash
+gcloud run services update autoresearchops --region=us-central1 --max-instances=3
+```
+
+To revoke public access after the Judging Period ends:
+```bash
+gcloud run services remove-iam-policy-binding autoresearchops \
   --region=us-central1 --member="allUsers" --role="roles/run.invoker"
 ```
 
@@ -437,7 +472,7 @@ pass a demo:
 ## Next steps toward full MLOps integration
 
 - **Streaming and batch sources via Dataflow.** The natural next step is an
-  Dataflow pipeline that windows or batches incoming data,
+  Apache Beam/Dataflow pipeline that windows or batches incoming data,
   writes it to GCS, and then calls this agent's entry point directly
   (bypassing `parse_chat_request` and populating state programmatically) as
   the feature-engineering step of a larger pipeline — with the validated
@@ -482,3 +517,14 @@ flow, the safety/leakage checks, and the retry/blacklist logic are already
 decoupled from *how* a run gets triggered or *where* the CSV lives. That
 decoupling was the actual design goal; the chat UI is just the version of
 "trigger a run" that happens to be visible in a browser.
+
+## Development History
+
+The core idea behind this project predates the hackathon. I had previously
+explored the concept in a separate prototype using LangGraph. Everything in
+this submission, the orchestration layer, the agents, the prompts, the
+safety-override architecture, the GCS integration, and the deployment, was
+built from zero during the hackathon Submission Period using Google ADK 2.0
+and the required Google technologies, except for two small deterministic
+utilities, the AST-based code safety check and a set of pandas auto-fix
+helpers, which were adapted from the earlier prototype.
